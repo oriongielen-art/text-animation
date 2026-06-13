@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Text Animation</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { background: #111; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script>
+'use strict';
+const h = React.createElement;
+const { useState, useEffect, useContext, createContext } = React;
+
+// ── TIME SYSTEM ───────────────────────────────────────────────────────────────
+const TimeContext = createContext(0);
+
+function Stage({ width, height, duration, children }) {
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => {
+    if (!playing) return;
+    const t0 = performance.now(), s0 = time;
+    let raf;
+    const tick = now => {
+      const t = s0 + (now - t0) / 1000;
+      if (t >= duration) { setTime(duration); setPlaying(false); return; }
+      setTime(t); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+  return h(TimeContext.Provider, { value: time },
+    h('div', { style: { width, height, overflow: 'hidden', background: '#000', position: 'relative' } }, children)
+  );
+}
+
+function useTime() { return useContext(TimeContext); }
+window.Stage = Stage;
+window.useTime = useTime;
+
+// ── TEXT DATA ─────────────────────────────────────────────────────────────────
+const paragraphs = [
+  ["Vanuit een reflex begin ik rond te kijken. In mijn ooghoeken kan ik een blauwe flikkering zien op de gebouwen in de verte.","Onze blikken verraden onze verwarring. We zijn vreemden voor elkaar, maar dat speelt nu geen rol meer.","In een ogenblik is alles veranderd. **We hebben allemaal hetzelfde gevoeld en niemand kan het plaatsen.**","De tijd stond nog enkele minuten stil. Niemand durft een voet te verzetten uit angst iets in beweging te zetten dat we niet begrijpen.","Tot iemand voorzichtig zijn voet begint te schuifelen… Er verandert niets. Al snel volgt de rest."],
+  ["We besluiten dat we op de een of andere manier **in een digitale versie van onze wereld zijn beland.**","De verwarring blijft, hand in hand met de frustraties van al die onbeantwoorde vragen.","Hoe zijn we hier terecht gekomen? Waarom zijn we hier? Hoe geraken we terug? **Kunnen we wel teruggaan?**","Deze wereld is zo gedetailleerd. Alles is aanwezig. Uit gewoonte keren we dan terug naar onze dagelijkse routine."],
+  ["Ongeveer een maand lang verandert er niets.","We zijn al zo gewend aan onze digitale omgeving dat niemand klaar was voor wat er zou volgen…","**Plots beginnen mensen te verdwijnen.**","Onverklaarbaar. De subtiele schijn die in onze ooghoeken leefden, komt naar de voorgrond en overspoelt hun lichamen.","Dan vallen ze als honderden pixels van blauw licht uit elkaar. De pixels vliegen de lucht in en verdwijnen.","**Een nieuwe hoop verspreidt zich. Wij kunnen ontsnappen.**"],
+  ["Waarom zij? De verdwijningen leken eerst willekeurig,","maar nadat er al heel wat mensen zijn verdwenen, beginnen wij het patroon te zien:","**wanneer de mensen hun slechtste karaktereigenschap doorbreken, ontsnappen ze.**","De egoïst handelt altruïstisch, de leugenaar spreekt de waarheid, de verlegen meid verdedigt zichzelf,","iedere reden is uniek aan de persoon."],
+  ["**Wat is mijn slechtste eigenschap?**","Deze vraag stellen we voortdurend aan onszelf."],
+  ["Een vriendin belt me plots en smeekt om hulp. Ik kan haar bijna niet verstaan door haar tranen heen.","Ik ren naar haar toe, ik moet wel. Ze is in alle staten en op zo een moment een gevaar voor zichzelf.","Ze zit op de grond met haar hoofd in de handen terwijl ze me vertelt dat haar partner ontsnapt is.","Ze kan het niet aan alleen achter te blijven.","**Ik weet dat ergens in haar achterhoofd dezelfde vraag spookt: hoe ontsnap ik?**","Ik probeer haar te troosten maar hoe troost je een gebroken hart?","Ik omhels haar en samen liggen we op de grond. Terwijl ik haar in mijn armen wieg, dwalen mijn gedachten af: we moeten ontsnappen.","**We moeten terug naar de mensen waar we van houden, kosten wat kost.**"],
+  ["Mijn zus contacteert me. Onze beide ouders zijn al ontsnapt.","Na mijn vriendin in bed te leggen ga ik naar mijn zus toe.","Blijkbaar is onze moeder ontsnapt door de inhoud van haar handtas te legen.","Haar drang om nooit iets weg te gooien en aan alles waarde te hechten, wordt nu doorbroken door dit simpele gebaar. Zo banaal.","Hoe is het eerlijk dat iemand die dit als normaal ziet hier langer vastzit?","Ik zucht en probeer mijn frustraties niet te hard te uiten. Maar goed. Ze is in elk geval bij vader."],
+  ["Mijn zus en ik wandelen door de straten. We horen geschreeuw en kijken snel naar rechts.","De mensen rennen onze kant op terwijl achter hen volledige straten verdwijnen.","Mijn zus grijpt me bij mijn arm en trekt me de andere kant op. **De wereld is aan het krimpen.**","Paniekerig beginnen mensen elkaars slechtste eigenschappen op te sommen, zodat de anderen zo snel mogelijk kunnen ontsnappen.","**Hoe meer mensen ontsnappen, hoe sneller de wereld instort.**","Niemand weet wat er staat te gebeuren als ze niet op tijd kunnen ontsnappen."],
+  ["Mijn zus trekt me een gebouw in. We komen in een balieruimte terecht. De muren zijn beige, het meubilair saai en kil.","Ze trekt me verder door naar de enige andere deur die lijdt naar een opslagkamer.","Ook hier is maar één andere deur en weer trekt ze me aan mijn arm door de deur.","Het trekken stopt. We kijken beiden verbaasd rond ons. We staan terug in de balieruimte.","De angst slaat in. **De wereld is nog maar twee kamers groot.**"],
+  ["Ze verontschuldigt zich omdat ze me heeft zitten sleuren zonder rekening te houden met mijn mening.","Ze zegt dat het haar schuld is dat we hier vastzitten en vraagt wat ik zou doen nu.","Ik stel voor om elk een andere deur te gebruiken in de hoop een storing te veroorzaken en de lus te doorbreken.","Ik tel af en wandel door de deur naast de balie.","Ik kijk over mijn schouder en zie nog slechts enkele pixels in de lucht in vliegen."],
+  ["In paniek begin ik door de deuren te rennen. **Ik zit hier alleen vast.**","Nog een ronde. Nog een ronde. Nog een ronde…","Het zweet stroomt van mijn voorhoofd en vermengt zich met mijn tranen. **De kamers lijken kleiner te worden.**","Nog een ronde. De opbergkasten staan dichter bij elkaar. Nog een ronde. De balie is korter.","Ik besef dat het geen illusie is, dat de kamers daadwerkelijk kleiner worden met elke ronde die ik afleg.","Ik stort in elkaar naast de balie. Mijn tranen zijn niet te stoppen. Ik begin te schreeuwen.","Wat moet ik doen? Wat willen jullie van mij? Hoe kan ik dat ooit te weten komen?","Ik zit hier alleen vast. Ik weet niet wat jullie van me verwachten.","Ik weet het niet. Ik stop.\n{214}**Ik kan niet meer.** {171}Dat de wereld maar in elkaar stort en me verbrijzelt.","\n{214}**Ik geef het op.**"],
+  ["[center]","{214}**Proficiat.**{pause:1000}** U heeft uw perfectionisme overwonnen.**"],
+];
+
+// ── PARSE HELPERS ─────────────────────────────────────────────────────────────
+function parseSegments(text) {
+  return text.split(/\*\*(.*?)\*\*/g)
+    .map((p, i) => ({ text: p, bold: i % 2 === 1 }))
+    .filter(s => s.text !== '');
+}
+
+function parseLineTokens(lineText) {
+  const tokens = [];
+  const sublines = lineText.split('\n');
+  sublines.forEach((subline, si) => {
+    const chunks = subline.split(/(\{pause:\d+\}|\{s:\d+\}|\{\d+\})/);
+    let activeDelay = null, activeSize = null;
+    chunks.forEach(chunk => {
+      const pm = chunk.match(/^\{pause:(\d+)\}$/);
+      const dm = chunk.match(/^\{(\d+)\}$/);
+      const sm = chunk.match(/^\{s:(\d+)\}$/);
+      if (pm) { tokens.push({ type: 'pause', pauseSec: parseInt(pm[1]) / 1000 }); return; }
+      if (dm) { activeDelay = parseInt(dm[1]) / 1000; return; }
+      if (sm) { activeSize = parseInt(sm[1]); return; }
+      parseSegments(chunk).forEach(seg => {
+        seg.text.split(/(\s+)/).forEach(token => {
+          if (!token) return;
+          if (token.trim() === '') tokens.push({ type: 'space', text: token });
+          else tokens.push({ type: 'word', text: token, bold: seg.bold, delay: activeDelay, fontSize: activeSize });
+        });
+      });
+    });
+    if (si < sublines.length - 1) tokens.push({ type: 'br' });
+  });
+  return tokens;
+}
+
+// ── TIMELINE ──────────────────────────────────────────────────────────────────
+const DEFAULT_DELAY = 60 / 350;
+const READ_SPW      = 60 / 238;
+const MIN_HOLD      = 2.0;
+const BOLD_HOLD_PER = 1.5;
+const EXIT_DUR      = 0.8;
+const INIT_DELAY    = 0.8;
+
+function measureParagraphHeight(lines) {
+  const div = document.createElement('div');
+  div.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;width:1000px;font-family:VT323,monospace;font-size:32px;line-height:1.75;word-break:break-word;overflow-wrap:break-word;';
+  lines.forEach((line, i) => {
+    const forceBr = line.startsWith('\n');
+    const clean = (forceBr ? line.slice(1) : line).replace(/\*\*/g,'').replace(/\{[^}]+\}/g,'').replace(/\[center\]/g,'');
+    if (i > 0) { if (forceBr) div.appendChild(document.createElement('br')); else div.appendChild(document.createTextNode(' ')); }
+    div.appendChild(document.createTextNode(clean));
+  });
+  document.body.appendChild(div);
+  const h = div.offsetHeight;
+  document.body.removeChild(div);
+  return h;
+}
+
+function buildTimeline(fixedTop) {
+  let t = 0;
+  return paragraphs.map(lines => {
+    const centered    = lines[0] === '[center]';
+    const activeLines = centered ? lines.slice(1) : lines;
+    const allTokens   = [];
+    activeLines.forEach((line, li) => {
+      const forceBr   = line.startsWith('\n');
+      const cleanLine = forceBr ? line.slice(1) : line;
+      if (li > 0) allTokens.push(forceBr ? { type: 'br' } : { type: 'space', text: ' ' });
+      allTokens.push(...parseLineTokens(cleanLine));
+    });
+    let wTime = t + INIT_DELAY, wordCount = 0;
+    const timedTokens = allTokens.map(tok => {
+      if (tok.type === 'pause') { const r = Object.assign({}, tok); wTime += tok.pauseSec; return r; }
+      if (tok.type === 'word')  {
+        const delay = (tok.delay != null) ? tok.delay : DEFAULT_DELAY;
+        const r = Object.assign({}, tok, { revealTime: wTime, wordIndex: wordCount++ });
+        wTime += delay; return r;
+      }
+      return Object.assign({}, tok);
+    });
+    const revealSpan = wTime - (t + INIT_DELAY);
+    const holdTime   = Math.max(MIN_HOLD, wordCount * READ_SPW - revealSpan);
+    const exitStart  = wTime + holdTime;
+    let boldSegs = 0, inBold = false;
+    timedTokens.forEach(w => {
+      if (w.type !== 'word') return;
+      if (w.bold && !inBold) { boldSegs++; inBold = true; }
+      if (!w.bold) inBold = false;
+    });
+    let boldExitStart = null, endTime;
+    if (boldSegs > 0) { boldExitStart = exitStart + EXIT_DUR + boldSegs * BOLD_HOLD_PER; endTime = boldExitStart + EXIT_DUR; }
+    else              { endTime = exitStart + EXIT_DUR; }
+    const para = { centered, timedTokens, startTime: t, exitStart, boldExitStart, endTime, fixedTop };
+    t = endTime;
+    return para;
+  });
+}
+
+// ── GLITCH MATH ───────────────────────────────────────────────────────────────
+const WD = [0, 0.5, 1.2, 0.8];
+
+function subtleStyle(t, wi) {
+  const p = (((t - WD[wi%4]) % 4 + 4) % 4) / 4;
+  if (p>=0.71&&p<0.72) return { transform:'translateX(2px)',              textShadow:'-2px 0 #ff003c, 2px 0 #00e5ff' };
+  if (p>=0.72&&p<0.73) return { transform:'translateX(-1px)',             textShadow:'2px 0 #ff003c, -2px 0 #00e5ff' };
+  if (p>=0.86&&p<0.87) return { transform:'translateX(1px) skewX(-1deg)', textShadow:'-3px 0 #ff003c, 3px 0 #00e5ff' };
+  if (p>=0.95&&p<0.96) return { transform:'translateX(-2px)',             textShadow:'2px 0 #ff003c, -2px 0 #00e5ff' };
+  return {};
+}
+
+function strongStyle(t, wi) {
+  const p = (((t - WD[wi%4]) % 2 + 2) % 2) / 2;
+  if (p>=0.09&&p<0.10) return { transform:'translateX(4px) skewX(-2deg)',  textShadow:'-7px 0 2px #ff0000, 7px 0 2px #00ffff, 0 -3px 1px #00ff00' };
+  if (p>=0.10&&p<0.11) return { transform:'translateX(-3px)',              textShadow:'8px 0 2px #ff0000, -6px 0 2px #00ffff' };
+  if (p>=0.11&&p<0.12) return { transform:'translateX(1px)',               textShadow:'-4px 0 1px #ff0000, 4px 0 1px #00ffff' };
+  if (p>=0.31&&p<0.32) return { transform:'translateX(3px) skewX(2deg)',   textShadow:'-9px 0 3px #ff0000, 9px 0 3px #00ffff, 0 2px 1px #00ff00' };
+  if (p>=0.32&&p<0.33) return { transform:'translateX(-2px)',              textShadow:'7px 0 2px #ff0000, -7px 0 2px #00ffff' };
+  if (p>=0.56&&p<0.57) return { transform:'translateX(2px)',               textShadow:'-6px 0 2px #ff0000, 6px 0 2px #00ffff' };
+  if (p>=0.57&&p<0.58) return { transform:'translateX(-3px) skewX(-1deg)', textShadow:'10px 0 3px #ff0000, -8px 0 3px #00ffff, 0 -2px 1px #00ff00' };
+  if (p>=0.79&&p<0.80) return { transform:'translateX(4px) skewX(3deg)',   textShadow:'-11px 0 4px #ff0000, 11px 0 4px #00ffff, 0 3px 2px #00ff00' };
+  if (p>=0.80&&p<0.81) return { transform:'translateX(-2px)',              textShadow:'8px 0 3px #ff0000, -9px 0 3px #00ffff' };
+  return {};
+}
+
+function displaceTransform(t, wi) {
+  const d = WD[wi%4] * 0.3;
+  const p = (((t - d) % 2.7 + 2.7) % 2.7) / 2.7;
+  if (p>=0.11&&p<0.12) return 'translateY(-8px) translateX(5px)';
+  if (p>=0.12&&p<0.13) return 'translateY(6px) translateX(-7px)';
+  if (p>=0.13&&p<0.14) return 'translateY(-4px) translateX(3px)';
+  if (p>=0.31&&p<0.32) return 'translateY(7px) translateX(-4px) skewX(-2deg)';
+  if (p>=0.32&&p<0.33) return 'translateY(-5px) translateX(6px)';
+  if (p>=0.56&&p<0.57) return 'translateY(-6px) translateX(8px) skewX(2deg)';
+  if (p>=0.57&&p<0.58) return 'translateY(5px) translateX(-5px)';
+  if (p>=0.58&&p<0.59) return 'translateY(-3px) translateX(2px)';
+  if (p>=0.79&&p<0.80) return 'translateY(8px) translateX(-6px)';
+  if (p>=0.80&&p<0.81) return 'translateY(-7px) translateX(4px) skewX(-1deg)';
+  return null;
+}
+
+function paraJitter(t) {
+  const p = (t % 3) / 3;
+  if (p>=0.92&&p<0.93) return 'translateX(1px)';
+  if (p>=0.93&&p<0.94) return 'translateX(-1px)';
+  if (p>=0.97&&p<0.98) return 'translateX(-1px) translateY(1px)';
+  return null;
+}
+
+const EXIT_FRAMES = [
+  [0,    {}],
+  [0.10, { transform:'translateX(15px) skewX(-5deg)',          textShadow:'-20px 0 1px #ff0000, 20px 0 1px #00ffff' }],
+  [0.18, { transform:'translateX(-20px) scaleY(1.4)',          textShadow:'30px 0 1px #ff0000, -25px 0 1px #00ffff' }],
+  [0.25, { transform:'translateX(8px)',                        textShadow:'none' }],
+  [0.35, { transform:'translateX(-35px) scaleX(1.6) skewX(10deg)', textShadow:'-40px 0 2px #ff0000, 40px 0 2px #00ffff, 0 10px 1px #00ff00' }],
+  [0.45, { transform:'translateX(30px) scaleY(0.4) skewX(-8deg)',  textShadow:'55px 0 1px #ff0000, -50px 0 1px #00ffff' }],
+  [0.55, { transform:'translateX(-15px) scaleX(1.8)',          textShadow:'-25px 0 1px #ff0000, 25px 0 1px #00ffff' }],
+  [0.65, { transform:'translateX(50px) scaleX(2.2) skewX(-12deg)', textShadow:'70px 0 2px #ff0000, -65px 0 2px #00ffff, 0 -8px 1px #00ff00' }],
+  [0.75, { transform:'translateX(-40px) scaleY(1.8) skewX(6deg)',  textShadow:'-80px 0 2px #ff0000, 80px 0 2px #00ffff' }],
+  [0.88, { transform:'translateX(60px) scaleX(2.5) skewX(-15deg)', textShadow:'90px 0 2px #ff0000, -90px 0 2px #00ffff' }],
+  [0.99, { transform:'translateX(-70px) scale(2) skewX(10deg)',    textShadow:'-100px 0 2px #ff0000, 100px 0 2px #00ffff' }],
+];
+
+function getExitStyle(elapsed, offset) {
+  const e = elapsed - offset;
+  if (e <= 0) return null;
+  const p = Math.min(e / 0.6, 1);
+  if (p >= 1) return { opacity: 0 };
+  let style = {};
+  for (const [thresh, s] of EXIT_FRAMES) { if (p >= thresh) style = s; }
+  return Object.assign({ opacity: 1 }, style);
+}
+
+// ── COMPONENTS ────────────────────────────────────────────────────────────────
+const BASE_FONT = { fontFamily: "'VT323', monospace", fontSize: '32px', lineHeight: '1.75', color: '#fff', display: 'inline', whiteSpace: 'normal' };
+
+function WordSpan({ tok, time, exitStart, boldExitStart }) {
+  const wi   = tok.wordIndex;
+  const base = Object.assign({}, BASE_FONT, {
+    fontSize: tok.fontSize ? tok.fontSize + 'px' : '32px',
+    fontWeight: tok.bold ? 600 : 400,
+    letterSpacing: tok.bold ? '0.5px' : undefined,
+  });
+
+  if (time < tok.revealTime) return h('span', { style: Object.assign({}, base, { opacity: 0 }) }, tok.text);
+
+  const offset = (wi % 5) * 0.04;
+
+  if (!tok.bold && time >= exitStart) {
+    const es = getExitStyle(time - exitStart, offset);
+    if (es) return h('span', { style: Object.assign({}, base, es) }, tok.text);
+  }
+  if (tok.bold && boldExitStart !== null && time >= boldExitStart) {
+    const es = getExitStyle(time - boldExitStart, offset);
+    if (es) return h('span', { style: Object.assign({}, base, es) }, tok.text);
+  }
+
+  let transform, textShadow;
+  if (tok.bold) {
+    const sg = strongStyle(time, wi);
+    const dt = displaceTransform(time, wi);
+    transform  = dt || sg.transform;
+    textShadow = sg.textShadow;
+  } else {
+    const sub = subtleStyle(time, wi);
+    transform  = sub.transform;
+    textShadow = sub.textShadow;
+  }
+
+  return h('span', { style: Object.assign({}, base, { opacity: 1, transform, textShadow }) }, tok.text);
+}
+
+function CursorSpan({ time }) {
+  const visible = Math.floor(time / 0.25) % 2 === 0;
+  return h('span', { style: Object.assign({}, BASE_FONT, { opacity: visible ? 1 : 0 }) }, '_');
+}
+
+function ParagraphView({ para, time }) {
+  const { timedTokens, exitStart, boldExitStart, centered, fixedTop } = para;
+  const showCursor = time >= para.startTime + INIT_DELAY && time < exitStart;
+  const jitter     = paraJitter(time);
+
+  const topStyle = centered
+    ? { top: '50%', transform: (jitter ? jitter + ' ' : '') + 'translateY(-50%)' }
+    : { top: fixedTop + 'px', transform: jitter || undefined };
+
+  const containerStyle = Object.assign({
+    position: 'absolute', left: '200px', width: '1000px',
+    wordBreak: 'break-word', overflowWrap: 'break-word',
+  }, topStyle);
+
+  let lastRevealedIdx = -1;
+  timedTokens.forEach((tok, i) => { if (tok.type === 'word' && time >= tok.revealTime) lastRevealedIdx = i; });
+
+  const elements = [];
+  let cursorDone = false;
+
+  timedTokens.forEach((tok, i) => {
+    if (tok.type === 'br')    { elements.push(h('br', { key: i })); return; }
+    if (tok.type === 'space') { elements.push(h('span', { key: i, style: Object.assign({}, BASE_FONT) }, tok.text)); return; }
+    if (tok.type === 'pause') return;
+    if (tok.type === 'word')  {
+      elements.push(h(WordSpan, { key: i, tok, time, exitStart, boldExitStart }));
+      if (showCursor && i === lastRevealedIdx) { elements.push(h(CursorSpan, { key: 'cur', time })); cursorDone = true; }
+    }
+  });
+
+  if (showCursor && !cursorDone) elements.unshift(h(CursorSpan, { key: 'cur', time }));
+
+  return h('div', { style: containerStyle }, ...elements);
+}
+
+// ── INIT & MOUNT ──────────────────────────────────────────────────────────────
+const maxH     = Math.max(...paragraphs.map(p => measureParagraphHeight(p[0] === '[center]' ? p.slice(1) : p)));
+const fixedTop = Math.max(20, Math.round((1080 - maxH) / 2));
+const timeline = buildTimeline(fixedTop);
+const duration = timeline[timeline.length - 1].endTime;
+
+function Animation() {
+  const time = useTime();
+  const para = timeline.find(p => time >= p.startTime && time < p.endTime);
+  if (!para) return null;
+  return h(ParagraphView, { para, time });
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h(Stage, { width: 1920, height: 1080, duration },
+    h(Animation, null)
+  )
+);
+</script>
+</body>
+</html>
